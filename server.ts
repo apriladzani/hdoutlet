@@ -2,7 +2,10 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
+import swaggerUi from 'swagger-ui-express';
 import { dbService, initDatabase } from './src/server/db.ts';
+import { swaggerSpec } from './src/server/swagger.ts';
+import { apiKeyService, initApiKeysTable, requireAdminPin, requireApiKey } from './src/server/apiKeys.ts';
 
 async function startServer() {
   const app = express();
@@ -14,20 +17,74 @@ async function startServer() {
   // Initialize Database
   try {
     await initDatabase();
+    await initApiKeysTable();
     console.log('✅ Connected to MySQL database (hd_fried_chicken)');
   } catch (dbErr: any) {
     console.error('❌ Failed to initialize MySQL database:', dbErr.message);
   }
+
+  // API Documentation (Swagger UI)
+  app.get('/api-docs.json', (req, res) => {
+    res.json(swaggerSpec);
+  });
+  app.use(
+    '/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, { customSiteTitle: 'HD Fried Chicken API Docs' })
+  );
+
+  // API key authentication for all /api routes (the app's own frontend is allowed through)
+  app.use('/api', requireApiKey());
 
   // API Health Check
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', app: 'HD Fried Chicken Laporan Harian Outlet', database: 'MySQL' });
   });
 
+  // API Key Management (protected by admin PIN via X-Admin-Pin header)
+  const adminPinGuard = requireAdminPin(async () => (await dbService.getSettings()).admin_pin);
+
+  app.get('/api/api-keys', adminPinGuard, async (req, res) => {
+    try {
+      res.json(await apiKeyService.list());
+    } catch (err: any) {
+      console.error('Error fetching API keys:', err);
+      res.status(500).json({ error: 'Gagal mengambil daftar API key' });
+    }
+  });
+
+  app.post('/api/api-keys', adminPinGuard, async (req, res) => {
+    try {
+      const created = await apiKeyService.create(req.body || {});
+      res.status(201).json(created);
+    } catch (err: any) {
+      console.error('Error creating API key:', err);
+      res.status(400).json({ error: err.message || 'Gagal membuat API key' });
+    }
+  });
+
+  app.delete('/api/api-keys/:id', adminPinGuard, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) return res.status(400).json({ error: 'ID API key tidak valid' });
+      const success = await apiKeyService.revoke(id);
+      if (!success) return res.status(404).json({ error: 'API key tidak ditemukan atau sudah dicabut' });
+      res.json({ success: true, message: 'API key berhasil dicabut' });
+    } catch (err: any) {
+      console.error('Error revoking API key:', err);
+      res.status(500).json({ error: 'Gagal mencabut API key' });
+    }
+  });
+
   // Settings & PIN API
   app.get('/api/settings', async (req, res) => {
     try {
       const settings = await dbService.getSettings();
+      if (req.apiKey) {
+        // Never expose the admin PIN to external API clients.
+        const { admin_pin, ...publicSettings } = settings;
+        return res.json(publicSettings);
+      }
       res.json(settings);
     } catch (err: any) {
       console.error('Error fetching settings:', err);
