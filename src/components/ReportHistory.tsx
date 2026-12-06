@@ -700,7 +700,7 @@ export const ReportHistory: React.FC<ReportHistoryProps> = ({
           {/* 1. Total Pemasukan */}
           <div
             id="summary-total-pemasukan"
-            className="col-span-2 sm:col-span-1 lg:col-span-1 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col justify-between"
+            className="col-span-2 sm:col-span-1 lg:col-span-1 min-w-0 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center justify-between text-emerald-800 mb-1">
@@ -718,27 +718,31 @@ export const ReportHistory: React.FC<ReportHistoryProps> = ({
             </div>
 
             {/* Keterangan Terjual: PB, PK, Nasi, Kulit */}
-            <div className="mt-2.5 pt-2 border-t border-emerald-200/70">
-              <span className="text-[10px] font-bold text-emerald-900 block mb-1">
-                Keterangan:
+            <div className="mt-2.5 pt-2 border-t border-emerald-200/70 min-w-0">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block mb-1.5">
+                Keterangan Terjual
               </span>
-              <div className="grid grid-cols-2 gap-1 text-[11px]">
-                <div className="flex items-center justify-between bg-white/70 px-1.5 py-0.5 rounded border border-emerald-200/50">
-                  <span className="text-emerald-800 font-semibold">PB:</span>
-                  <span className="font-bold text-emerald-950">{filterSummary.totalPbSold.toLocaleString('id-ID')} pcs</span>
-                </div>
-                <div className="flex items-center justify-between bg-white/70 px-1.5 py-0.5 rounded border border-emerald-200/50">
-                  <span className="text-emerald-800 font-semibold">PK:</span>
-                  <span className="font-bold text-emerald-950">{filterSummary.totalPkSold.toLocaleString('id-ID')} pcs</span>
-                </div>
-                <div className="flex items-center justify-between bg-white/70 px-1.5 py-0.5 rounded border border-emerald-200/50">
-                  <span className="text-emerald-800 font-semibold">Nasi:</span>
-                  <span className="font-bold text-emerald-950">{filterSummary.totalNasiSold.toLocaleString('id-ID')} pcs</span>
-                </div>
-                <div className="flex items-center justify-between bg-white/70 px-1.5 py-0.5 rounded border border-emerald-200/50">
-                  <span className="text-emerald-800 font-semibold">Kulit:</span>
-                  <span className="font-bold text-emerald-950">{filterSummary.totalKulitSold.toLocaleString('id-ID')} pcs</span>
-                </div>
+              {/* 2 kolom saat kartu lebar (mobile/tablet), 1 kolom saat kartu sempit (desktop 5 kolom) */}
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                {[
+                  { label: 'PB', value: filterSummary.totalPbSold },
+                  { label: 'PK', value: filterSummary.totalPkSold },
+                  { label: 'Nasi', value: filterSummary.totalNasiSold },
+                  { label: 'Kulit', value: filterSummary.totalKulitSold },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-baseline justify-between gap-2 min-w-0 bg-white/80 px-2 py-1 rounded-md border border-emerald-200/60"
+                  >
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-800 shrink-0">
+                      {item.label}
+                    </span>
+                    <span className="text-[11px] sm:text-xs font-bold text-emerald-950 tabular-nums text-right break-all">
+                      {item.value.toLocaleString('id-ID')}
+                      <span className="ml-0.5 text-[10px] font-medium text-emerald-700">pcs</span>
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
