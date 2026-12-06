@@ -87,20 +87,41 @@ export const ReportHistory: React.FC<ReportHistoryProps> = ({
     setSelectedOutlets([]);
   };
 
+  // Petakan nama outlet di laporan ke nama outlet saat ini.
+  // Laporan lama bisa masih menyimpan nama sebelum di-rename (mis. "Cisalak" -> "CSK Cisalak"),
+  // jadi selain cocok persis, cocokkan juga bila semua kata nama yang satu ada di nama yang lain
+  // (selama hanya ada satu outlet kandidat, agar tidak salah tebak).
+  const resolveOutletName = (rawName: string): string => {
+    const name = (rawName || '').trim().toLowerCase();
+    if (!name) return rawName;
+    const exact = activeOutletsList.find((out) => out.toLowerCase() === name);
+    if (exact) return exact;
+    const tokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/i).filter(Boolean);
+    const reportTokens = tokens(name);
+    const candidates = activeOutletsList.filter((out) => {
+      const outTokens = tokens(out);
+      const reportInOut = reportTokens.every((t) => outTokens.includes(t));
+      const outInReport = outTokens.every((t) => reportTokens.includes(t));
+      return reportInOut || outInReport;
+    });
+    return candidates.length === 1 ? candidates[0] : rawName;
+  };
+
+  const outletOf = (r: DailyReport) => resolveOutletName(r.outlet_name).toLowerCase();
+
   // Filtered reports
   const filteredReports = reports.filter((r) => {
     // Outlet match (multi-select: if empty, show all; if selected, r.outlet_name must match one)
     if (selectedOutlets.length > 0) {
-      const matchOutlet = selectedOutlets.some(
-        (out) => out.toLowerCase() === r.outlet_name.toLowerCase()
-      );
+      const reportOutlet = outletOf(r);
+      const matchOutlet = selectedOutlets.some((out) => out.toLowerCase() === reportOutlet);
       if (!matchOutlet) return false;
     }
 
     // Search query match
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchOutlet = r.outlet_name.toLowerCase().includes(q);
+      const matchOutlet = r.outlet_name.toLowerCase().includes(q) || outletOf(r).includes(q);
       const matchStaff = (r.staff_name || '').toLowerCase().includes(q);
       const matchDate = r.report_date.includes(q);
       const matchNotes = (r.notes || '').toLowerCase().includes(q) || (r.promo_note || '').toLowerCase().includes(q);
@@ -522,7 +543,7 @@ export const ReportHistory: React.FC<ReportHistoryProps> = ({
                     .map((out) => {
                       const isSelected = selectedOutlets.includes(out);
                       const countForOutlet = reports.filter(
-                        (r) => r.outlet_name.toLowerCase() === out.toLowerCase()
+                        (r) => outletOf(r) === out.toLowerCase()
                       ).length;
 
                       return (

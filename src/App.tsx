@@ -183,7 +183,9 @@ export default function App() {
     const now = new Date();
     return now.toISOString().split('T')[0];
   });
-  const [outletName, setOutletName] = useState<string>('Cisalak');
+  // Kosong secara default: staf wajib memilih outlet sendiri. Dulu default 'Cisalak', padahal nama itu
+  // sudah tidak ada di master outlet, sehingga dropdown menampilkan outlet lain sementara yang tersimpan "Cisalak".
+  const [outletName, setOutletName] = useState<string>('');
   const [staffName, setStaffName] = useState<string>('');
   const [stock, setStock] = useState<StockData>(INITIAL_STOCK);
   const [remainingStock, setRemainingStock] = useState<StockData>(INITIAL_STOCK);
@@ -505,6 +507,16 @@ export default function App() {
     }
   }, [products, currentOutletType, editingId]);
 
+  // Laporan baru: jika outlet terpilih tidak ada di daftar outlet aktif (mis. sudah di-rename),
+  // kosongkan pilihan agar dropdown dan nilai yang disimpan selalu sama.
+  useEffect(() => {
+    if (editingId || !outletName) return;
+    const activeNames = outlets.filter((o) => o.active !== false).map((o) => o.name);
+    if (!activeNames.includes(outletName)) {
+      setOutletName('');
+    }
+  }, [outlets, outletName, editingId]);
+
   // Reset Form to initial state
   const resetForm = () => {
     setEditingId(null);
@@ -586,6 +598,12 @@ export default function App() {
 
     if (!outletName) {
       showToast('Harap pilih nama outlet terlebih dahulu', 'error');
+      return;
+    }
+
+    if (!editingId && !outlets.some((o) => o.active !== false && o.name === outletName)) {
+      setOutletName('');
+      showToast('Outlet tidak ditemukan di daftar outlet aktif. Silakan pilih ulang outlet.', 'error');
       return;
     }
 

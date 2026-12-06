@@ -216,6 +216,11 @@ export const Header: React.FC<HeaderProps> = ({
                   <option value="" disabled>
                     Pilih Outlet
                   </option>
+                  {/* Saat mengedit laporan lama yang nama outletnya sudah berubah, tampilkan nama aslinya
+                      agar dropdown tidak diam-diam menampilkan outlet lain. */}
+                  {outletName && !activeOutletsList.includes(outletName) && (
+                    <option value={outletName}>{outletName}</option>
+                  )}
                   {activeOutletsList.map((out) => (
                     <option key={out} value={out}>
                       {out}
